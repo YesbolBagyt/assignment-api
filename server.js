@@ -67,6 +67,61 @@ app.get("/api/country/:countryName", async (req, res) => {
   }
 });
 
+// ===== Exchange Rate API =====
+app.get("/api/exchange/:currency", async (req, res) => {
+  try {
+    const currency = req.params.currency;
+
+    const response = await axios.get(
+      `https://v6.exchangerate-api.com/v6/${process.env.EXCHANGE_API_KEY}/latest/${currency}`
+    );
+
+    const rates = response.data.conversion_rates;
+
+    const cleanedRates = {
+      base: currency,
+      USD: rates.USD,
+      KZT: rates.KZT
+    };
+
+    res.json(cleanedRates);
+  } catch (error) {
+    console.error("Exchange API error:", error.message);
+    res.status(500).json({ error: "Failed to fetch exchange rates" });
+  }
+});
+
+// ===== News API =====
+app.get("/api/news/:country", async (req, res) => {
+  try {
+    const country = req.params.country;
+
+    const response = await axios.get(
+      "https://newsapi.org/v2/everything",
+      {
+        params: {
+          q: country,
+          language: "en",
+          pageSize: 5,
+          apiKey: process.env.NEWS_API_KEY
+        }
+      }
+    );
+
+    const articles = response.data.articles.map(article => ({
+      title: article.title,
+      description: article.description,
+      image: article.urlToImage,
+      url: article.url
+    }));
+
+    res.json(articles);
+  } catch (error) {
+    console.error("News API error:", error.message);
+    res.status(500).json({ error: "Failed to fetch news" });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
